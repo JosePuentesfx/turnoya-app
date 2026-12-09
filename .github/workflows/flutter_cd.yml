@@ -1,0 +1,50 @@
+name: TurnoYa CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, master, staging ]
+  pull_request:
+    branches: [ main, master, staging ]
+  workflow_dispatch:
+
+jobs:
+  build_test_deploy:
+    name: Analisis, Pruebas y Liberacion APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: 2. Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 3. Configurar Flutter SDK 3.27.4
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: 'stable'
+          cache: true
+
+      - name: 4. Generar plataforma Android e instalar dependencias
+        run: |
+          flutter create . --project-name turnoya --platforms android
+          flutter pub get
+
+      - name: 5. Analisis estatico (flutter analyze)
+        run: flutter analyze --no-fatal-infos
+
+      - name: 6. Pruebas unitarias (flutter test)
+        run: flutter test
+
+      - name: 7. Compilar APK Release Instalable
+        run: flutter build apk --release
+
+      - name: 8. Publicar Artefacto APK Instalable
+        uses: actions/upload-artifact@v4
+        with:
+          name: TurnoYa-v1.0.0-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
